@@ -1,5 +1,9 @@
 using System.Reflection;
+using AdventOfCode;
 using AdventOfCode.Framework;
+
+//ImportData.Import(2023, 10);
+//return;
 
 var solvers = Assembly.GetExecutingAssembly()
     .GetTypes()
