@@ -88,6 +88,9 @@ public class Day10 : BaseSolver
 
     private int CountEnclosedTiles(List<PipeData> data)
     {
+        // Create lookup dictionary for O(1) access
+        var lookup = data.ToDictionary(p => (p.X, p.Y), p => p);
+        
         // Get grid dimensions
         int maxX = data.Max(p => p.X);
         int maxY = data.Max(p => p.Y);
@@ -99,13 +102,13 @@ public class Day10 : BaseSolver
         {
             for (int x = 0; x <= maxX; x++)
             {
-                var tile = data.FirstOrDefault(p => p.X == x && p.Y == y);
+                lookup.TryGetValue((x, y), out var tile);
                 
                 // Skip if this tile is part of the loop
                 if (tile?.MovesFromStart >= 0) continue;
                 
                 // Cast ray to the right and count crossings
-                if (IsInsideLoop(data, x, y, maxX))
+                if (IsInsideLoop(lookup, x, y, maxX))
                 {
                     enclosedCount++;
                 }
@@ -115,26 +118,26 @@ public class Day10 : BaseSolver
         return enclosedCount;
     }
     
-    private bool IsInsideLoop(List<PipeData> data, int startX, int startY, int maxX)
+    private bool IsInsideLoop(Dictionary<(int, int), PipeData> lookup, int startX, int startY, int maxX)
     {
         int crossings = 0;
         
         // Cast ray from (startX, startY) to the right edge
         for (int x = startX + 1; x <= maxX; x++)
         {
-            var pipe = data.FirstOrDefault(p => p.X == x && p.Y == startY);
+            lookup.TryGetValue((x, startY), out var pipe);
             
             // Skip if not part of the loop  
             if (pipe == null || pipe.MovesFromStart < 0) continue;
             
             // Count crossings based on pipe type
-            crossings += CountPipeCrossing(data, pipe, startY);
+            crossings += CountPipeCrossing(lookup, pipe, startY);
         }
         
         return crossings % 2 == 1; // Odd = inside, even = outside
     }
     
-    private int CountPipeCrossing(List<PipeData> data, PipeData pipe, int rayY)
+    private int CountPipeCrossing(Dictionary<(int, int), PipeData> lookup, PipeData pipe, int rayY)
     {
         switch (pipe.Pipe)
         {
@@ -147,7 +150,7 @@ public class Day10 : BaseSolver
             case 'L':
             case 'F':
                 // Start of corner sequence - look ahead to see how it ends
-                return CountCornerSequence(data, pipe, rayY);
+                return CountCornerSequence(lookup, pipe, rayY);
                 
             case 'J':
             case '7':
@@ -163,15 +166,15 @@ public class Day10 : BaseSolver
         }
     }
     
-    private int CountCornerSequence(List<PipeData> data, PipeData startPipe, int rayY)
+    private int CountCornerSequence(Dictionary<(int, int), PipeData> lookup, PipeData startPipe, int rayY)
     {
         // Follow the sequence of horizontal pipes until we hit another corner
         int x = startPipe.X + 1;
         
         while (true)
         {
-            var pipe = data.FirstOrDefault(p => p.X == x && p.Y == rayY && p.MovesFromStart >= 0);
-            if (pipe == null) break;
+            lookup.TryGetValue((x, rayY), out var pipe);
+            if (pipe == null || pipe.MovesFromStart < 0) break;
             
             if (pipe.Pipe == '-')
             {
